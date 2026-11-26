@@ -1,3 +1,16 @@
+mod parser;
+mod shell;
+
+use shell::Shell;
+
 fn main() {
-    println!("Hello fom the shell");
+    let mut shell = Shell::new();
+
+    match shell.run() {
+        Ok(status) => std::process::exit(status),
+        Err(err) => {
+            eprintln!("shell: {err}");
+            std::process::exit(1)
+        }
+    }
 }
