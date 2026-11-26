@@ -1,6 +1,6 @@
 # About
 
-Building my own shell in order to improve both my skills in systems programming and my C++ systems knowledge.
+Building my own shell in order to improve both my skills in systems programming and my Rust systems knowledge.
 
 ## AI Disclaimer
 
@@ -9,6 +9,6 @@ it explains concepts, but I write the code.
 
 ## Environment
 
-- C++ 20
-- CMake
+- Rust
+- Cargo
 - Linux (Ubuntu)
