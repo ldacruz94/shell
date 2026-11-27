@@ -1,5 +1,6 @@
 use std::io::{self, Write};
 
+use crate::builtins::{self, Builtin};
 use crate::parser;
 
 pub struct Shell {
@@ -9,6 +10,10 @@ pub struct Shell {
 impl Shell {
     pub fn new() -> Self {
         Self { last_status: 0 }
+    }
+
+    pub fn last_status(&self) -> i32 {
+        self.last_status
     }
 
     pub fn run(&mut self) -> io::Result<i32> {
@@ -26,12 +31,20 @@ impl Shell {
             }
 
             let words = parser::split_whitespace(&line);
-            let [command, ..] = words.as_slice() else {
+            let [command, args @ ..] = words.as_slice() else {
                 continue;
             };
 
-            eprintln!("{command}: command not found");
-            self.last_status = 127;
+            self.last_status = self.run_command(command, args);
         }
+    }
+
+    fn run_command(&self, command: &str, args: &[String]) -> i32 {
+        if let Some(builtin) = Builtin::from_name(command) {
+            return builtins::run_builtin(self, builtin, args);
+        }
+
+        eprintln!("{command} command not found");
+        127
     }
 }
