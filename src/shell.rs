@@ -1,6 +1,7 @@
 use std::io::{self, Write};
 
 use crate::builtins::{self, Builtin};
+use crate::executor;
 use crate::parser;
 
 pub struct Shell {
@@ -42,6 +43,13 @@ impl Shell {
     fn run_command(&self, command: &str, args: &[String]) -> i32 {
         if let Some(builtin) = Builtin::from_name(command) {
             return builtins::run_builtin(self, builtin, args);
+        }
+
+        if let Some(path) = executor::resolve_command(command) {
+            return executor::run_external(&path, command, args).unwrap_or_else(|err| {
+                eprintln!("shell: {command}: {err}");
+                1
+            });
         }
 
         eprintln!("{command} command not found");

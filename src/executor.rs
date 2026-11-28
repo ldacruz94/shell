@@ -1,7 +1,10 @@
 use std::env;
 use std::fs;
+use std::io;
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 pub fn find_in_path(name: &str) -> Option<PathBuf> {
     let path_var = env::var_os("PATH")?;
@@ -23,4 +26,41 @@ fn is_executable(path: &Path) -> bool {
 
     fs::metadata(path)
         .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & execute_bits != 0)
+}
+
+pub fn resolve_command(name: &str) -> Option<PathBuf> {
+    if name.contains('/') {
+        return Some(PathBuf::from(name));
+    }
+
+    find_in_path(name)
+}
+
+pub fn run_external(path: &Path, command: &str, args: &[String]) -> io::Result<i32> {
+    let result = Command::new(path).arg0(command).args(args).status();
+
+    let status = match result {
+        Ok(status) => status,
+        Err(err) => {
+            let (code, reason) = match err.kind() {
+                io::ErrorKind::NotFound => (127, "No such file or directory"),
+                io::ErrorKind::PermissionDenied => (126, "Permission denied"),
+                _ => return Err(err),
+            };
+
+            eprintln!("{command}: {reason}");
+            return Ok(code);
+        }
+    };
+
+    if let Some(code) = status.code() {
+        return Ok(code);
+    }
+
+    if let Some(signal) = status.signal() {
+        eprintln!("{status}");
+        return Ok(128 + signal);
+    }
+
+    Ok(1)
 }
