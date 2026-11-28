@@ -107,3 +107,29 @@ fn type_(args: &[String]) -> io::Result<i32> {
 
     Ok(status)
 }
+
+#[cfg(test)]
+
+mod tests {
+    use super::*;
+
+    #[test]
+    fn from_name_finds_every_bultin() {
+        for &(name, builtin) in &BUILTINS {
+            assert_eq!(Builtin::from_name(name), Some(builtin));
+        }
+    }
+
+
+    #[test]
+    fn from_name_rejects_other_words() {
+        assert_eq!(Builtin::from_name("ls"), None);
+        assert_eq!(Builtin::from_name("ECHO"), None);
+        assert_eq!(Builtin::from_name(""), None);
+    }
+
+    #[test]
+    fn table_is_sorted() {
+        assert!(BUILTINS.is_sorted_by_key(|&(name, _)| name));
+    }
+}

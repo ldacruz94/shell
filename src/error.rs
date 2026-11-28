@@ -16,3 +16,26 @@ pub fn reason(err: &io::Error) -> String {
 
     text.to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reason_uses_bash_wording() {
+        let err = io::Error::from(ErrorKind::NotFound);
+        assert_eq!(reason(&err), "No such file or directory");
+
+        let err = io::Error::from(ErrorKind::PermissionDenied);
+        assert_eq!(reason(&err), "Permission denied");
+
+        let err = io::Error::from(ErrorKind::NotADirectory);
+        assert_eq!(reason(&err), "Not a directory");
+    }
+
+    #[test]
+    fn reason_falls_back_to_the_error_text() {
+        let err = io::Error::other("something odd");
+        assert_eq!(reason(&err), "something odd");
+    }
+}
