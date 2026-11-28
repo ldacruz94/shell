@@ -1,4 +1,5 @@
 mod builtins;
+mod executor;
 mod parser;
 mod shell;
 
