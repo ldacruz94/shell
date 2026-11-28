@@ -1,6 +1,8 @@
-use crate::shell::Shell;
+use std::io::{self, Write};
 
+use crate::error::{STATUS_FAILURE, STATUS_USAGE};
 use crate::executor;
+use crate::shell::Shell;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Builtin {
@@ -24,17 +26,17 @@ impl Builtin {
     }
 }
 
-pub fn run_builtin(shell: &Shell, builtin: Builtin, args: &[String]) -> i32 {
+pub fn run_builtin(shell: &Shell, builtin: Builtin, args: &[String]) -> io::Result<i32> {
     match builtin {
         Builtin::Echo => echo(args),
-        Builtin::Exit => exit(shell, args),
+        Builtin::Exit => Ok(exit(shell, args)),
         Builtin::Type => type_(args),
     }
 }
 
-fn echo(args: &[String]) -> i32 {
+fn echo(args: &[String]) -> io::Result<i32> {
     println!("{}", args.join(" "));
-    0
+    Ok(0)
 }
 
 fn exit(shell: &Shell, args: &[String]) -> i32 {
@@ -42,30 +44,31 @@ fn exit(shell: &Shell, args: &[String]) -> i32 {
         [] => shell.last_status(),
         [arg] => arg.parse::<i32>().unwrap_or_else(|_| {
             eprint!("exit: {arg}: numeric argument required");
-            2
+            STATUS_USAGE
         }),
         _ => {
             eprint!("exit: too many arguments");
-            return 1;
+            return STATUS_FAILURE;
         }
     };
 
     std::process::exit(code);
 }
 
-fn type_(args: &[String]) -> i32 {
+fn type_(args: &[String]) -> io::Result<i32> {
+    let mut stdout = io::stdout();
     let mut status = 0;
 
     for name in args {
         if Builtin::from_name(name).is_some() {
-            println!("{name} is a shell builtin");
+            writeln!(stdout, "{name} is a shell builtin")?;
         } else if let Some(path) = executor::find_in_path(name) {
-            println!("{name} is {}", path.display());
+            writeln!(stdout, "{name} is {}", path.display())?;
         } else {
             eprintln!("{name}: not found");
-            status = 1;
+            status = STATUS_FAILURE;
         }
     }
 
-    status
+    Ok(status)
 }

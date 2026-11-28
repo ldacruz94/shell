@@ -1,6 +1,7 @@
 use std::io::{self, Write};
 
 use crate::builtins::{self, Builtin};
+use crate::error::{STATUS_FAILURE, STATUS_NOT_FOUND};
 use crate::executor;
 use crate::parser;
 
@@ -36,23 +37,26 @@ impl Shell {
                 continue;
             };
 
-            self.last_status = self.run_command(command, args);
+            self.last_status = match self.run_command(command, args) {
+                Ok(status) => status,
+                Err(err) => {
+                    eprintln!("shell: {command}: {err}");
+                    STATUS_FAILURE
+                }
+            }
         }
     }
 
-    fn run_command(&self, command: &str, args: &[String]) -> i32 {
+    fn run_command(&self, command: &str, args: &[String]) -> io::Result<i32> {
         if let Some(builtin) = Builtin::from_name(command) {
             return builtins::run_builtin(self, builtin, args);
         }
 
         if let Some(path) = executor::resolve_command(command) {
-            return executor::run_external(&path, command, args).unwrap_or_else(|err| {
-                eprintln!("shell: {command}: {err}");
-                1
-            });
+            return executor::run_external(&path, command, args);
         }
 
         eprintln!("{command} command not found");
-        127
+        Ok(STATUS_NOT_FOUND)
     }
 }

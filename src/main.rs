@@ -2,7 +2,9 @@ mod builtins;
 mod executor;
 mod parser;
 mod shell;
+mod error;
 
+use error::STATUS_FAILURE;
 use shell::Shell;
 
 fn main() {
@@ -12,7 +14,7 @@ fn main() {
         Ok(status) => std::process::exit(status),
         Err(err) => {
             eprintln!("shell: {err}");
-            std::process::exit(1)
+            std::process::exit(STATUS_FAILURE)
         }
     }
 }
