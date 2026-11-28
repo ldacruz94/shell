@@ -1,19 +1,21 @@
 use std::env;
 use std::io::{self, Write};
 
-use crate::error::{STATUS_FAILURE, STATUS_USAGE};
+use crate::error::{self, STATUS_FAILURE, STATUS_USAGE};
 use crate::executor;
 use crate::shell::Shell;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Builtin {
+    Cd,
     Echo,
     Exit,
     Pwd,
     Type,
 }
 
-const BUILTINS: [(&str, Builtin); 4] = [
+const BUILTINS: [(&str, Builtin); 5] = [
+    ("cd", Builtin::Cd),
     ("echo", Builtin::Echo),
     ("exit", Builtin::Exit),
     ("pwd", Builtin::Pwd),
@@ -31,11 +33,33 @@ impl Builtin {
 
 pub fn run_builtin(shell: &Shell, builtin: Builtin, args: &[String]) -> io::Result<i32> {
     match builtin {
+        Builtin::Cd => Ok(cd(args)),
         Builtin::Echo => echo(args),
         Builtin::Exit => Ok(exit(shell, args)),
         Builtin::Pwd => pwd(),
         Builtin::Type => type_(args),
     }
+}
+
+fn cd(args: &[String]) -> i32 {
+    let dir = match args {
+        [dir] => dir,
+        [] => {
+            eprintln!("cd: missing directory");
+            return STATUS_FAILURE;
+        }
+        _ => {
+            eprintln!("cd: too many arguments");
+            return STATUS_FAILURE;
+        }
+    };
+
+    if let Err(err) = env::set_current_dir(dir) {
+        eprintln!("cd: {dir}: {}", error::reason(&err));
+        return STATUS_FAILURE;
+    }
+
+    0
 }
 
 fn echo(args: &[String]) -> io::Result<i32> {
@@ -62,7 +86,7 @@ fn exit(shell: &Shell, args: &[String]) -> i32 {
 fn pwd() -> io::Result<i32> {
     let dir = env::current_dir()?;
     writeln!(io::stdout(), "{}", dir.display())?;
-    
+
     Ok(0)
 }
 

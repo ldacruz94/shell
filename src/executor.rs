@@ -6,7 +6,7 @@ use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::error::{STATUS_CANNOT_RUN, STATUS_FAILURE, STATUS_NOT_FOUND, STATUS_SIGNAL_BASE};
+use crate::error::{self, STATUS_CANNOT_RUN, STATUS_FAILURE, STATUS_NOT_FOUND, STATUS_SIGNAL_BASE};
 
 pub fn find_in_path(name: &str) -> Option<PathBuf> {
     let path_var = env::var_os("PATH")?;
@@ -44,13 +44,13 @@ pub fn run_external(path: &Path, command: &str, args: &[String]) -> io::Result<i
     let status = match result {
         Ok(status) => status,
         Err(err) => {
-            let (code, reason) = match err.kind() {
-                io::ErrorKind::NotFound => (STATUS_NOT_FOUND, "No such file or directory"),
-                io::ErrorKind::PermissionDenied => (STATUS_CANNOT_RUN, "Permission denied"),
+            let code = match err.kind() {
+                io::ErrorKind::NotFound => STATUS_NOT_FOUND,
+                io::ErrorKind::PermissionDenied => STATUS_CANNOT_RUN,
                 _ => return Err(err),
             };
 
-            eprintln!("{command}: {reason}");
+            eprintln!("{command}: {}", error::reason(&err));
             return Ok(code);
         }
     };
