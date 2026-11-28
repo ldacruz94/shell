@@ -1,8 +1,8 @@
 mod builtins;
+mod error;
 mod executor;
 mod parser;
 mod shell;
-mod error;
 
 use error::STATUS_FAILURE;
 use shell::Shell;

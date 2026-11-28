@@ -1,3 +1,4 @@
+use std::env;
 use std::io::{self, Write};
 
 use crate::error::{STATUS_FAILURE, STATUS_USAGE};
@@ -8,12 +9,14 @@ use crate::shell::Shell;
 pub enum Builtin {
     Echo,
     Exit,
+    Pwd,
     Type,
 }
 
-const BUILTINS: [(&str, Builtin); 3] = [
+const BUILTINS: [(&str, Builtin); 4] = [
     ("echo", Builtin::Echo),
     ("exit", Builtin::Exit),
+    ("pwd", Builtin::Pwd),
     ("type", Builtin::Type),
 ];
 
@@ -30,6 +33,7 @@ pub fn run_builtin(shell: &Shell, builtin: Builtin, args: &[String]) -> io::Resu
     match builtin {
         Builtin::Echo => echo(args),
         Builtin::Exit => Ok(exit(shell, args)),
+        Builtin::Pwd => pwd(),
         Builtin::Type => type_(args),
     }
 }
@@ -53,6 +57,13 @@ fn exit(shell: &Shell, args: &[String]) -> i32 {
     };
 
     std::process::exit(code);
+}
+
+fn pwd() -> io::Result<i32> {
+    let dir = env::current_dir()?;
+    writeln!(io::stdout(), "{}", dir.display())?;
+    
+    Ok(0)
 }
 
 fn type_(args: &[String]) -> io::Result<i32> {
