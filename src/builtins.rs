@@ -120,7 +120,6 @@ mod tests {
         }
     }
 
-
     #[test]
     fn from_name_rejects_other_words() {
         assert_eq!(Builtin::from_name("ls"), None);
