@@ -34,7 +34,7 @@ impl Builtin {
 pub fn run_builtin(shell: &Shell, builtin: Builtin, args: &[String]) -> io::Result<i32> {
     match builtin {
         Builtin::Cd => Ok(cd(args)),
-        Builtin::Echo => echo(args),
+        Builtin::Echo => Ok(echo(args)),
         Builtin::Exit => Ok(exit(shell, args)),
         Builtin::Pwd => pwd(),
         Builtin::Type => type_(args),
@@ -62,20 +62,20 @@ fn cd(args: &[String]) -> i32 {
     0
 }
 
-fn echo(args: &[String]) -> io::Result<i32> {
+fn echo(args: &[String]) -> i32 {
     println!("{}", args.join(" "));
-    Ok(0)
+    0
 }
 
 fn exit(shell: &Shell, args: &[String]) -> i32 {
     let code = match args {
         [] => shell.last_status(),
         [arg] => arg.parse::<i32>().unwrap_or_else(|_| {
-            eprint!("exit: {arg}: numeric argument required");
+            eprintln!("exit: {arg}: numeric argument required");
             STATUS_USAGE
         }),
         _ => {
-            eprint!("exit: too many arguments");
+            eprintln!("exit: too many arguments");
             return STATUS_FAILURE;
         }
     };
@@ -109,7 +109,6 @@ fn type_(args: &[String]) -> io::Result<i32> {
 }
 
 #[cfg(test)]
-
 mod tests {
     use super::*;
 

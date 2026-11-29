@@ -28,7 +28,7 @@ fn missing_file_is_127() {
 #[test]
 fn not_executable_is_126() {
     let dir = TempDir::new("noexec");
-    let file = dir.script("noexec", "#!/bin/sh/\n", 0o644);
+    let file = dir.script("noexec", "#!/bin/sh\n", 0o644);
 
     let r = run(&format!("{}\n", file.display()));
     assert_eq!(r.stderr, format!("{}: Permission denied\n", file.display()));

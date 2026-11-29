@@ -56,7 +56,7 @@ impl Shell {
             return executor::run_external(&path, command, args);
         }
 
-        eprintln!("{command} command not found");
+        eprintln!("{command}: command not found");
         Ok(STATUS_NOT_FOUND)
     }
 }

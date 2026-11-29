@@ -27,7 +27,7 @@ fn exit_without_argument_uses_last_status() {
 #[test]
 fn exit_with_bad_number() {
     let r = run("exit abc\necho never\n");
-    assert_eq!(r.stderr, "exit: abc: numeric argument required");
+    assert_eq!(r.stderr, "exit: abc: numeric argument required\n");
     assert_eq!(r.status, 2);
     assert!(!r.stdout.contains("never"));
 }
@@ -35,7 +35,7 @@ fn exit_with_bad_number() {
 #[test]
 fn exit_with_too_many_arguments_keeps_running() {
     let r = run("exit 1 2\necho still here\n");
-    assert_eq!(r.stderr, "exit: too many arguments");
+    assert_eq!(r.stderr, "exit: too many arguments\n");
     assert_eq!(r.lines(), ["still here"]);
 }
 

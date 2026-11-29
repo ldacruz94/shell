@@ -19,6 +19,6 @@ fn skips_empty_lines() {
 #[test]
 fn unknown_command() {
     let r = run("nosuch\n");
-    assert_eq!(r.stderr, "nosuch command not found\n");
+    assert_eq!(r.stderr, "nosuch: command not found\n");
     assert_eq!(r.status, 127);
 }
