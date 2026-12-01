@@ -1,5 +1,6 @@
 use std::env;
 use std::io::{self, Write};
+use std::path::{Path, PathBuf};
 
 use crate::error::{self, STATUS_FAILURE, STATUS_USAGE};
 use crate::executor;
@@ -31,9 +32,9 @@ impl Builtin {
     }
 }
 
-pub fn run_builtin(shell: &Shell, builtin: Builtin, args: &[String]) -> io::Result<i32> {
+pub fn run_builtin(shell: &mut Shell, builtin: Builtin, args: &[String]) -> io::Result<i32> {
     match builtin {
-        Builtin::Cd => Ok(cd(args)),
+        Builtin::Cd => cd(shell, args),
         Builtin::Echo => Ok(echo(args)),
         Builtin::Exit => Ok(exit(shell, args)),
         Builtin::Pwd => pwd(),
@@ -41,25 +42,51 @@ pub fn run_builtin(shell: &Shell, builtin: Builtin, args: &[String]) -> io::Resu
     }
 }
 
-fn cd(args: &[String]) -> i32 {
-    let dir = match args {
-        [dir] => dir,
-        [] => {
-            eprintln!("cd: missing directory");
-            return STATUS_FAILURE;
-        }
+fn cd(shell: &mut Shell, args: &[String]) -> io::Result<i32> {
+    let home = env::var_os("HOME").map(PathBuf::from);
+    let go_back = args == ["-"];
+
+    let target = match args {
+        [] => home,
+        [_] if go_back => shell.previous_dir().map(Path::to_path_buf),
+        [dir] => expand_tilde(dir, home),
         _ => {
             eprintln!("cd: too many arguments");
-            return STATUS_FAILURE;
+            return Ok(STATUS_FAILURE);
         }
     };
 
-    if let Err(err) = env::set_current_dir(dir) {
-        eprintln!("cd: {dir}: {}", error::reason(&err));
-        return STATUS_FAILURE;
+    let Some(dir) = target else {
+        let name = if go_back { "OLDPWD" } else { "HOME" };
+        eprintln!("cd: {name} not set");
+        return Ok(STATUS_FAILURE);
+    };
+
+    let current = env::current_dir().ok();
+
+    if let Err(err) = env::set_current_dir(&dir) {
+        eprintln!("cd: {}: {}", dir.display(), error::reason(&err));
+        return Ok(STATUS_FAILURE);
     }
 
-    0
+    shell.set_previous_dir(current);
+
+    if go_back {
+        writeln!(io::stdout(), "{}", dir.display())?;
+    }
+
+    Ok(0)
+}
+
+fn expand_tilde(word: &str, home: Option<PathBuf>) -> Option<PathBuf> {
+    if word == "~" {
+        return home;
+    }
+
+    match word.strip_prefix("~/") {
+        Some(rest) => home.map(|home| home.join(rest.trim_start_matches('/'))),
+        None => Some(PathBuf::from(word)),
+    }
 }
 
 fn echo(args: &[String]) -> i32 {
@@ -129,5 +156,33 @@ mod tests {
     #[test]
     fn table_is_sorted() {
         assert!(BUILTINS.is_sorted_by_key(|&(name, _)| name));
+    }
+
+    #[test]
+    fn expand_tilde_replaces_a_leading_title() {
+        let home = || Some(PathBuf::from("/home/me"));
+
+        assert_eq!(expand_tilde("~", home()), home());
+        assert_eq!(
+            expand_tilde("~/src", home()),
+            Some(PathBuf::from("/home/me/src"))
+        );
+        assert_eq!(
+            expand_tilde("~//src", home()),
+            Some(PathBuf::from("/home/me/src"))
+        );
+    }
+
+    #[test]
+    fn expand_tilde_leaves_other_words_alone() {
+        for word in ["/tmp", "src", "a~", "a/~", "~user", ""] {
+            assert_eq!(expand_tilde(word, None), Some(PathBuf::from(word)));
+        }
+    }
+
+    #[test]
+    fn expand_tilde_without_home_is_none() {
+        assert_eq!(expand_tilde("~", None), None);
+        assert_eq!(expand_tilde("~/src", None), None);
     }
 }

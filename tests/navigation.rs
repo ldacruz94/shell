@@ -107,6 +107,45 @@ fn cd_dot_dot_through_a_symlink_is_physical() {
     assert_eq!(r.lines(), shown(&[root.join("real"), root]));
 }
 
+#[test]
+fn cd_home_three_ways() {
+    let dir = TempDir::new("cd-home");
+    fs::create_dir_all(dir.path.join("src")).expect("failed to create src");
+    let root = fs::canonicalize(&dir.path).expect("temp dir exists");
+
+    let r = run_with(
+        shell().env("HOME", &dir.path),
+        "cd /\ncd\npwd\ncd /\ncd ~\npwd\ncd /\ncd ~/src\npwd\n",
+    );
+
+    assert_eq!(
+        r.lines(),
+        shown(&[root.clone(), root.clone(), root.join("src")])
+    );
+    assert_eq!(r.stderr, "");
+}
+
+#[test]
+fn cd_without_home_is_an_error() {
+    let r = run_with(shell().env_remove("HOME"), "cd /\ncd\npwd\n");
+    assert_eq!(r.stderr, "cd: HOME not set\n");
+    assert_eq!(r.lines(), ["/"]);
+
+    let r = run_with(shell().env_remove("HOME"), "cd\n");
+    assert_eq!(r.status, 1);
+}
+
+#[test]
+fn cd_tilde_error_shows_the_expanded_path() {
+    let r = run_with(shell().env("HOME", "/nope"), "cd\ncd ~/src\n");
+    assert_eq!(
+        r.stderr,
+        "cd: /nope: No such file or directory\n\
+        cd: /nope/src: No such file or directory\n"
+    );
+    assert_eq!(r.status, 1);
+}
+
 fn shown(paths: &[PathBuf]) -> Vec<String> {
     paths
         .iter()
