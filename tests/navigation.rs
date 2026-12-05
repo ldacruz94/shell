@@ -146,6 +146,27 @@ fn cd_tilde_error_shows_the_expanded_path() {
     assert_eq!(r.status, 1);
 }
 
+#[test]
+fn cd_dash_swaps_and_prints() {
+    let r = run("cd /usr\ncd /\ncd -\npwd\ncd -\npwd\n");
+    assert_eq!(r.lines(), ["/usr", "/usr", "/", "/"]);
+    assert_eq!(r.stderr, "");
+}
+
+#[test]
+fn cd_dash_without_previous_dir_is_an_error() {
+    let r = run("cd -\n");
+    assert_eq!(r.stderr, "cd: OLDPWD not set\n");
+    assert_eq!(r.status, 1);
+}
+
+#[test]
+fn failed_cd_keeps_previous_dir() {
+    let r = run("cd /usr\ncd /\ncd /nope\ncd -\n");
+    assert_eq!(r.stderr, "cd: /nope: No such file or directory\n");
+    assert_eq!(r.lines(), ["/usr"]);
+}
+
 fn shown(paths: &[PathBuf]) -> Vec<String> {
     paths
         .iter()

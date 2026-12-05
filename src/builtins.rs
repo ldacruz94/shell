@@ -159,7 +159,7 @@ mod tests {
     }
 
     #[test]
-    fn expand_tilde_replaces_a_leading_title() {
+    fn expand_tilde_replaces_a_leading_tilde() {
         let home = || Some(PathBuf::from("/home/me"));
 
         assert_eq!(expand_tilde("~", home()), home());
